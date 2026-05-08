@@ -1,0 +1,132 @@
+<%- include('../layouts/header', { title: title, description: description }) %>
+
+<main class="dashboard-container">
+  <div class="bg-orb bg-orb--1"></div>
+  <div class="bg-orb bg-orb--3"></div>
+
+  <div class="inv-page" style="width: 100%; max-width: 1000px; margin: 0 auto; position: relative; z-index: 1;">
+    
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb">
+      <a href="/dashboard">لوحة التحكم</a>
+      <span class="breadcrumb-sep">/</span>
+      <span class="breadcrumb-current">التحليلات</span>
+    </nav>
+
+    <!-- Page Header -->
+    <div class="inv-page-header">
+      <div>
+        <h1 class="inv-page-title">التحليلات المالية</h1>
+        <p class="inv-page-subtitle">نظرة شاملة على أداء المتجر</p>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center;">
+        <a href="/analytics/expenses" class="inv-btn" style="background:var(--surface-light); border:1px solid var(--surface-glass-border); color:var(--gray-200);">عرض المصاريف</a>
+        <a href="/analytics/add-expense" class="inv-btn inv-btn--primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          إضافة مصروف
+        </a>
+      </div>
+    </div>
+
+    <!-- Date Filter -->
+    <form method="GET" action="/analytics" style="display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; margin-top:20px; margin-bottom:8px; background:var(--surface-light); border:1px solid var(--surface-glass-border); padding:16px; border-radius:12px;">
+      <div>
+        <label style="color:var(--gray-400); font-size:0.85rem; display:block; margin-bottom:4px;">من</label>
+        <input type="date" name="from" value="<%= activeFrom || '' %>"
+               style="padding:8px 12px; border-radius:8px; background:var(--surface); border:1px solid var(--surface-glass-border); color:white; font-family:inherit;">
+      </div>
+      <div>
+        <label style="color:var(--gray-400); font-size:0.85rem; display:block; margin-bottom:4px;">إلى</label>
+        <input type="date" name="to" value="<%= activeTo || '' %>"
+               style="padding:8px 12px; border-radius:8px; background:var(--surface); border:1px solid var(--surface-glass-border); color:white; font-family:inherit;">
+      </div>
+      <button type="submit" class="inv-btn inv-btn--primary" style="height:38px;">تطبيق</button>
+      <a href="/analytics" style="padding:8px 16px; border-radius:8px; background:var(--surface); color:var(--gray-300); border:1px solid var(--surface-glass-border); text-decoration:none; height:38px; display:inline-flex; align-items:center;">إعادة ضبط</a>
+      <% if (activeFrom || activeTo) { %>
+        <span style="color:var(--primary-400); font-size:0.85rem; align-self:center;">
+          فلتر نشط: <%= activeFrom || '…' %> → <%= activeTo || '…' %>
+        </span>
+      <% } %>
+    </form>
+
+    <div class="dashboard-layout" style="grid-template-columns: 1fr; gap: 32px; margin-top: 24px;">
+      
+      <!-- Financial Overview Cards -->
+      <section class="inv-section">
+        <div class="inv-section-header">
+          <h2 class="inv-section-title">الأداء المالي (الطلبات المكتملة)</h2>
+          <span class="inv-count">كل الأوقات</span>
+        </div>
+        
+        <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+          <%- include('../partials/_statCard', { label: 'إجمالي الإيرادات (كل الأوقات)', value: financials.revenue.toLocaleString('en-US') + ' ج.م', color: 'success', href: '/orders?status=completed' }) %>
+          <%- include('../partials/_statCard', { label: 'إجمالي المصاريف', value: financials.expenses.toLocaleString('en-US') + ' ج.م', color: 'error', href: '/analytics/expenses' }) %>
+          <%- include('../partials/_statCard', { 
+            label: 'صافي الربح', 
+            value: financials.profit.toLocaleString('en-US') + ' ج.م', 
+            color: financials.profit >= 0 ? 'success' : 'error',
+            highlight: true 
+          }) %>
+        </div>
+      </section>
+
+      <!-- Order Counts by Status -->
+      <section class="inv-section">
+        <div class="inv-section-header">
+          <h2 class="inv-section-title">حالة الطلبات الحالية</h2>
+          <span class="inv-count">توزيع العدد</span>
+        </div>
+
+        <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+          <%- include('../partials/_statCard', { label: 'قيد المراجعة', value: stats.pending_review, href: '/orders?status=pending_review' }) %>
+          <%- include('../partials/_statCard', { label: 'قيد التحضير', value: stats.pending_preparation, href: '/orders?status=pending_preparation' }) %>
+          <%- include('../partials/_statCard', { label: 'قيد التوصيل', value: stats.pending_delivery, href: '/orders?status=pending_delivery' }) %>
+          <%- include('../partials/_statCard', { label: 'مكتملة', value: stats.completed, color: 'success', href: '/orders?status=completed' }) %>
+          <%- include('../partials/_statCard', { label: 'ملغية', value: cancelled.count, color: 'error', href: '/orders?status=cancelled' }) %>
+        </div>
+      </section>
+
+      <!-- Cancelled Orders Detail -->
+      <section class="inv-section" style="border: 1px solid rgba(220,38,38,0.2); border-radius:16px; padding:20px;">
+        <div class="inv-section-header">
+          <h2 class="inv-section-title" style="color:#f87171;">📋 الطلبات الملغية</h2>
+          <% if (activeFrom || activeTo) { %>
+            <span class="inv-count">نطاق التاريخ المُحدد</span>
+          <% } else { %>
+            <span class="inv-count">كل الأوقات</span>
+          <% } %>
+        </div>
+        <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+          <%- include('../partials/_statCard', { label: 'عدد الطلبات الملغية', value: cancelled.count.toLocaleString('en-US'), color: 'error', href: '/orders?status=cancelled' }) %>
+          <%- include('../partials/_statCard', { label: 'إجمالي مبالغ الملغية', value: cancelled.totalAmount.toLocaleString('en-US') + ' ج.م', color: 'error', href: '/orders?status=cancelled' }) %>
+        </div>
+      </section>
+
+      <!-- Revenue by Status (Projection) -->
+      <section class="inv-section">
+        <div class="inv-section-header">
+          <h2 class="inv-section-title">توقعات الإيرادات حسب الحالة</h2>
+          <span class="inv-count">قيم مالية</span>
+        </div>
+
+        <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+          <a href="/orders?status=pending_review" class="sales-item" style="text-decoration:none;">
+            <span class="sales-label">قيد المراجعة</span>
+            <span class="sales-amount"><%= financials.revenueByStatus.pending_review.toLocaleString('en-US') %> ج.م</span>
+          </a>
+          <a href="/orders?status=pending_preparation" class="sales-item" style="text-decoration:none;">
+            <span class="sales-label">قيد التحضير</span>
+            <span class="sales-amount"><%= financials.revenueByStatus.pending_preparation.toLocaleString('en-US') %> ج.م</span>
+          </a>
+          <a href="/orders?status=pending_delivery" class="sales-item" style="text-decoration:none;">
+            <span class="sales-label">قيد التوصيل</span>
+            <span class="sales-amount"><%= financials.revenueByStatus.pending_delivery.toLocaleString('en-US') %> ج.م</span>
+          </a>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</main>
+
+<%- include('../layouts/footer') %>

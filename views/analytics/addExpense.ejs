@@ -1,0 +1,161 @@
+<%- include('../layouts/header', { title: title, description: description }) %>
+
+  <main class="dashboard-container">
+    <div class="bg-orb bg-orb--1"></div>
+    <div class="bg-orb bg-orb--3"></div>
+
+    <div class="inv-page" style="width:100%;max-width:700px;margin:0 auto;position:relative;z-index:1;">
+
+      <!-- Breadcrumb -->
+      <nav class="breadcrumb">
+        <a href="/dashboard">لوحة التحكم</a>
+        <span class="breadcrumb-sep">/</span>
+        <a href="/analytics">التحليلات</a>
+        <span class="breadcrumb-sep">/</span>
+        <span class="breadcrumb-current">إضافة مصروف</span>
+      </nav>
+
+      <!-- Page Header -->
+      <div class="inv-page-header">
+        <div>
+          <h1 class="inv-page-title">إضافة مصروف جديد</h1>
+          <p class="inv-page-subtitle">أدخل تفاصيل المصروف بدقة للمتابعة المالية</p>
+        </div>
+      </div>
+
+      <% if (typeof error !=='undefined' && error) { %>
+        <div class="message-area error" style="display:block;margin-bottom:24px;">
+          <%= error %>
+        </div>
+        <% } %>
+
+          <section class="inv-section"
+            style="padding: 32px; background: var(--surface-glass); border-radius: var(--radius-xl); border: 1px solid var(--surface-glass-border);">
+            <form action="/analytics/add-expense?_csrf=<%= csrfToken %>" method="POST" enctype="multipart/form-data"
+              id="addExpenseForm" style="display:flex;flex-direction:column;gap:24px;" novalidate>
+
+              <!-- Title -->
+              <div class="form-group">
+                <label for="title" class="form-label">
+                  عنوان المصروف <span style="color:var(--error);">*</span>
+                </label>
+                <input type="text" id="title" name="title" class="form-input" required maxlength="200"
+                  value="<%= typeof formData !== 'undefined' ? (formData.title || formData.reason || '') : '' %>"
+                  placeholder="مثال: إيجار المكتب، إعلانات فيسبوك" style="padding-left: 14px;">
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+                <!-- Amount -->
+                <div class="form-group">
+                  <label for="amount" class="form-label">
+                    المبلغ (ج.م) <span style="color:var(--error);">*</span>
+                  </label>
+                  <input type="number" id="amount" name="amount" class="form-input" required min="1" step="0.01"
+                    value="<%= typeof formData !== 'undefined' ? (formData.amount || '') : '' %>" placeholder="0.00"
+                    style="padding-left: 14px;">
+                </div>
+
+                <!-- Category -->
+                <div class="form-group">
+                  <label for="category" class="form-label">
+                    الفئة <span style="color:var(--error);">*</span>
+                  </label>
+                  <select id="category" name="category" class="form-input" required
+                    style="padding-left: 14px; appearance: auto;">
+                    <option value="rent" <%=typeof formData !=='undefined' && formData.category==='rent' ? 'selected'
+                      : '' %>>إيجار</option>
+                    <option value="salaries" <%=typeof formData !=='undefined' && formData.category==='salaries'
+                      ? 'selected' : '' %>>رواتب</option>
+                    <option value="ads" <%=typeof formData !=='undefined' && formData.category==='ads' ? 'selected' : ''
+                      %>>إعلانات</option>
+                    <option value="shipping" <%=typeof formData !=='undefined' && formData.category==='shipping'
+                      ? 'selected' : '' %>>شحن</option>
+                    <option value="packaging" <%=typeof formData !=='undefined' && formData.category==='packaging'
+                      ? 'selected' : '' %>>تغليف</option>
+                    <option value="other" <%=typeof formData !=='undefined' && formData.category==='other' ? 'selected'
+                      : '' %>>أخرى</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Date -->
+              <div class="form-group">
+                <label for="date" class="form-label">
+                  تاريخ المصروف <span style="color:var(--error);">*</span>
+                </label>
+                <input type="date" id="date" name="date" class="form-input" required
+                  value="<%= typeof formData !== 'undefined' ? (formData.date || new Date().toISOString().slice(0, 10)) : new Date().toISOString().slice(0, 10) %>"
+                  style="padding-left: 14px;">
+              </div>
+
+              <!-- Note -->
+              <div class="form-group">
+                <label for="note" class="form-label">
+                  ملاحظات إضافية
+                </label>
+                <textarea id="note" name="note" class="form-input" maxlength="500" rows="3"
+                  placeholder="أي تفاصيل أخرى..."
+                  style="padding-left: 14px; resize:vertical;"><%= typeof formData !== 'undefined' ? (formData.note || '') : '' %></textarea>
+              </div>
+
+              <!-- Invoice Image -->
+              <div class="form-group">
+                <label for="invoice" class="form-label">
+                  صورة الفاتورة أو الإيصال (اختياري)
+                </label>
+                <input type="file" id="invoice" name="invoice" accept="image/*" class="form-input"
+                  style="padding: 10px 14px; cursor: pointer;">
+                <div id="invoicePreview" style="margin-top:16px;display:none;">
+                  <img id="previewImg" src="" alt="معاينة الفاتورة"
+                    style="max-width:100%; border-radius:12px; border:1px solid var(--surface-glass-border); box-shadow: var(--shadow-md);">
+                </div>
+              </div>
+
+              <button type="submit" id="submitBtn" class="inv-btn inv-btn--primary"
+                style="width:100%; padding:16px; font-size:1.1rem; margin-top:12px;">
+                حفظ المصروف
+              </button>
+
+            </form>
+          </section>
+    </div>
+  </main>
+
+  <script nonce="<%= nonce %>">
+    document.getElementById('invoice').addEventListener('change', function () {
+      const file = this.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        alert('يجب أن يكون الملف صورة');
+        this.value = '';
+        return;
+      }
+      if (file.size > 1 * 1024 * 1024) {
+        alert('حجم الصورة يجب أن يكون أقل من 1 ميجابايت');
+        this.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        document.getElementById('previewImg').src = e.target.result;
+        document.getElementById('invoicePreview').style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('addExpenseForm').addEventListener('submit', function (e) {
+      const amount = parseFloat(document.getElementById('amount').value);
+      const title = document.getElementById('title').value.trim();
+      if (!amount || amount < 1) {
+        e.preventDefault();
+        alert('يجب أن يكون المبلغ أكبر من صفر');
+        return;
+      }
+      if (!title) {
+        e.preventDefault();
+        alert('يرجى إدخال عنوان المصروف');
+      }
+    });
+  </script>
+
+  <%- include('../layouts/footer') %>
