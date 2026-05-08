@@ -1,0 +1,50 @@
+# ─────────────────────────────────────────────────────────
+# MoVero E-Commerce — Docker Compose
+# ─────────────────────────────────────────────────────────
+# Usage:
+#   docker-compose up -d          # start all services
+#   docker-compose logs -f app    # follow app logs
+#   docker-compose down           # stop all services
+
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "${PORT:-5000}:5000"
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - uploads_data:/app/uploads
+      - public_uploads:/app/public/uploads
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - app-network
+
+volumes:
+  uploads_data:
+  public_uploads:
+  redis_data:
+
+networks:
+  app-network:
+    driver: bridge
